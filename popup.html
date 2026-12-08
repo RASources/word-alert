@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Word Alert</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 360px;
+      min-height: 420px;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 13px;
+    }
+
+    /* ─── HEADER ─── */
+    .header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid #2a2a4a;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-icon {
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, #6c63ff, #ff6584);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: bold; color: white;
+    }
+    .logo-text { font-size: 15px; font-weight: 700; color: #fff; }
+    .logo-sub  { font-size: 10px; color: #6c63ff; letter-spacing: 0.5px; }
+
+    /* master toggle */
+    .toggle-wrap { display: flex; align-items: center; gap: 6px; }
+    .toggle-label { font-size: 11px; color: #aaa; }
+    .switch { position: relative; width: 36px; height: 20px; }
+    .switch input { display: none; }
+    .slider {
+      position: absolute; inset: 0;
+      background: #333; border-radius: 20px; cursor: pointer;
+      transition: .3s;
+    }
+    .slider::before {
+      content: '';
+      position: absolute; width: 14px; height: 14px;
+      left: 3px; top: 3px;
+      background: white; border-radius: 50%;
+      transition: .3s;
+    }
+    .switch input:checked + .slider { background: #6c63ff; }
+    .switch input:checked + .slider::before { transform: translateX(16px); }
+
+    /* ─── TABS ─── */
+    .tabs {
+      display: flex;
+      background: #161616;
+      border-bottom: 1px solid #222;
+    }
+    .tab {
+      flex: 1; padding: 9px; text-align: center;
+      cursor: pointer; font-size: 11px; color: #999;
+      border-bottom: 2px solid transparent;
+      transition: all .2s;
+      user-select: none;
+    }
+    .tab.active { color: #6c63ff; border-bottom-color: #6c63ff; }
+    .tab:hover:not(.active) { color: #aaa; }
+
+    /* ─── PANELS ─── */
+    .panel { display: none; padding: 14px; }
+    .panel.active { display: block; }
+
+    /* ─── SECTION TITLE ─── */
+    .section-title {
+      font-size: 10px; font-weight: 600; color: #6c63ff;
+      text-transform: uppercase; letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    /* ─── MODE BUTTONS ─── */
+    .mode-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .mode-btn {
+      flex: 1; padding: 7px;
+      border: 1px solid #333; border-radius: 6px;
+      background: #1a1a1a; color: #aaa;
+      cursor: pointer; font-size: 11px; text-align: center;
+      transition: all .2s;
+    }
+    .mode-btn.active { background: #1e1a3a; border-color: #6c63ff; color: #6c63ff; }
+    .mode-btn:hover:not(.active) { border-color: #888; color: #ccc; }
+
+    /* ─── INPUT AREA ─── */
+    .input-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    input[type="text"] {
+      flex: 1; padding: 8px 10px;
+      background: #1a1a1a; border: 1px solid #333;
+      border-radius: 6px; color: #e0e0e0; font-size: 12px;
+      outline: none; transition: border-color .2s;
+    }
+    input[type="text"]:focus { border-color: #6c63ff; }
+    input[type="text"]::placeholder { color: #777; }
+
+    .btn {
+      padding: 8px 12px; border: none; border-radius: 6px;
+      cursor: pointer; font-size: 12px; font-weight: 600;
+      transition: all .2s; white-space: nowrap;
+    }
+    .btn-primary { background: #6c63ff; color: white; }
+    .btn-primary:hover { background: #574fd6; }
+    .btn-secondary { background: #1a1a1a; border: 1px solid #333; color: #aaa; }
+    .btn-secondary:hover { border-color: #888; color: #ccc; }
+    .btn-danger { background: #2a1a1a; border: 1px solid #5a2222; color: #e06060; }
+    .btn-danger:hover { background: #3a1a1a; }
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
+
+    /* ─── WORD LIST ─── */
+    #wordList { margin-bottom: 10px; max-height: 140px; overflow-y: auto; }
+    .word-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 8px; background: #1a1a1a;
+      border: 1px solid #2a2a2a; border-radius: 6px;
+      margin-bottom: 4px;
+    }
+    .word-item-left { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+    .word-badge {
+      display: inline-block; padding: 2px 8px;
+      background: #1e1a3a; border: 1px solid #6c63ff;
+      border-radius: 10px; color: #9f97ff; font-size: 11px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;
+    }
+    .word-arrow { color: #888; font-size: 11px; }
+    .word-msg {
+      font-size: 11px; color: #aaa;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100px;
+    }
+    .remove-btn {
+      background: none; border: none; color: #888;
+      cursor: pointer; font-size: 14px; padding: 0 2px; line-height: 1;
+      flex-shrink: 0;
+    }
+    .remove-btn:hover { color: #e06060; }
+
+    .empty-state { text-align: center; color: #777; padding: 12px; font-size: 12px; }
+
+    /* ─── EXCEL PANEL ─── */
+    .excel-drop-area {
+      border: 2px dashed #333; border-radius: 8px;
+      padding: 20px; text-align: center; cursor: pointer;
+      color: #888; font-size: 12px;
+      transition: all .2s; margin-bottom: 10px;
+    }
+    .excel-drop-area:hover, .excel-drop-area.drag-over {
+      border-color: #6c63ff; color: #9f97ff; background: #1a1a2e;
+    }
+    .excel-icon { font-size: 28px; margin-bottom: 6px; }
+    .excel-status {
+      padding: 8px 10px; border-radius: 6px;
+      font-size: 12px; margin-bottom: 10px; display: none;
+    }
+    .excel-status.success { background: #0a2a0a; border: 1px solid #2a5a2a; color: #4caf50; display: block; }
+    .excel-status.error   { background: #2a0a0a; border: 1px solid #5a2a2a; color: #e06060; display: block; }
+    .excel-status.info    { background: #0a1a2a; border: 1px solid #2a4a6a; color: #64b5f6; display: block; }
+
+    .excel-preview {
+      max-height: 150px; overflow-y: auto;
+      background: #111; border: 1px solid #222;
+      border-radius: 6px; padding: 8px;
+      margin-bottom: 8px; display: none;
+    }
+    .preview-row {
+      display: flex; gap: 8px; align-items: center;
+      padding: 3px 0; border-bottom: 1px solid #1a1a1a;
+      font-size: 11px;
+    }
+    .preview-row:last-child { border-bottom: none; }
+    .preview-search { color: #9f97ff; flex: 1; }
+    .preview-arrow  { color: #888; }
+    .preview-msg    { color: #aaa; flex: 1; }
+
+    .format-hint {
+      background: #111; border: 1px solid #2a2a2a;
+      border-radius: 6px; padding: 10px; font-size: 11px; color: #999;
+    }
+    .format-hint strong { color: #aaa; display: block; margin-bottom: 6px; }
+    .format-hint code {
+      background: #1a1a1a; padding: 1px 5px;
+      border-radius: 3px; color: #9f97ff;
+    }
+
+    /* ─── SETTINGS PANEL ─── */
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 0; border-bottom: 1px solid #1a1a1a;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-label { font-size: 12px; color: #ccc; }
+    .setting-sub   { font-size: 10px; color: #888; margin-top: 2px; }
+
+    select {
+      background: #1a1a1a; border: 1px solid #333;
+      border-radius: 5px; color: #ccc; padding: 4px 8px; font-size: 12px;
+    }
+
+    /* ─── SCAN BTN ─── */
+    .scan-row { margin-top: 10px; display: flex; gap: 8px; }
+    #scanBtn {
+      flex: 1; padding: 9px;
+      background: linear-gradient(135deg, #6c63ff, #574fd6);
+      border: none; border-radius: 6px;
+      color: white; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .2s;
+    }
+    #scanBtn:hover { opacity: .88; }
+
+    /* ─── FOOTER ─── */
+    .footer {
+      text-align: center; padding: 8px;
+      font-size: 10px; color: #777;
+      border-top: 1px solid #1a1a1a;
+    }
+    .footer span { color: #6c63ff; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+    /* ─── COLOR BUILDER ─── */
+    .color-builder {
+      width: 100%;
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .rgb-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .rgb-field {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      flex: 1;
+    }
+    .rgb-label {
+      font-size: 10px;
+      color: #888;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+    .rgb-input {
+      width: 100%;
+      padding: 5px 4px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 5px;
+      color: #e0e0e0;
+      font-size: 12px;
+      text-align: center;
+      outline: none;
+      transition: border-color .2s;
+      -moz-appearance: textfield;
+    }
+    .rgb-input::-webkit-inner-spin-button,
+    .rgb-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .rgb-input:focus { border-color: #6c63ff; }
+    .color-preview-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      border: 2px solid #333;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .color-preview-checker {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(45deg,#333 25%,transparent 25%),
+        linear-gradient(-45deg,#333 25%,transparent 25%),
+        linear-gradient(45deg,transparent 75%,#333 75%),
+        linear-gradient(-45deg,transparent 75%,#333 75%);
+      background-size: 8px 8px;
+      background-position: 0 0,0 4px,4px -4px,-4px 0;
+      background-color: #1a1a1a;
+    }
+    .color-preview-fill {
+      position: absolute;
+      inset: 0;
+      transition: background .15s;
+    }
+    .color-hex-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ─── RAINBOW ROW ─── */
+    .rainbow-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .rainbow-icon {
+      font-size: 20px;
+      transition: transform .4s ease;
+    }
+    .rainbow-icon.spin {
+      animation: rainbowSpin 2s linear infinite;
+    }
+    @keyframes rainbowSpin {
+      from { filter: hue-rotate(0deg); }
+      to   { filter: hue-rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-icon">W</div>
+      <div>
+        <div class="logo-text">Word Alert</div>
+        <div class="logo-sub">@Rafonts_</div>
+      </div>
+    </div>
+    <div class="toggle-wrap">
+      <span class="toggle-label">Ativo</span>
+      <label class="switch">
+        <input type="checkbox" id="masterToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" data-tab="words">📋 Palavras</div>
+  <div class="tab" data-tab="excel">📊 Excel</div>
+  <div class="tab" data-tab="settings">⚙️ Config</div>
+</div>
+
+<!-- ===== PANEL: PALAVRAS ===== -->
+<div class="panel active" id="tab-words">
+  <div class="section-title">Modo de detecção</div>
+  <div class="mode-row">
+    <div class="mode-btn active" data-mode="auto" id="modeAuto">⚡ Automático</div>
+    <div class="mode-btn" data-mode="manual" id="modeManual">🔍 Manual</div>
+  </div>
+
+  <div class="section-title">Adicionar palavra → mensagem</div>
+  <div class="input-row">
+    <input type="text" id="wordInput" placeholder="Palavra a buscar…" />
+    <input type="text" id="msgInput" placeholder="Mensagem ao encontrar…" />
+    <button class="btn btn-primary btn-sm" id="addBtn">+</button>
+  </div>
+
+  <div id="wordList"></div>
+
+  <div class="scan-row">
+    <button id="scanBtn">🔍 Escanear Página</button>
+    <button class="btn btn-danger btn-sm" id="clearAllBtn" title="Limpar tudo">🗑️</button>
+  </div>
+</div>
+
+<!-- ===== PANEL: EXCEL ===== -->
+<div class="panel" id="tab-excel">
+  <div class="section-title">Importar mapeamento via Excel</div>
+
+  <div class="excel-drop-area" id="dropArea">
+    <div class="excel-icon">📊</div>
+    <div>Arraste um arquivo <strong>.xlsx</strong> ou <strong>.xls</strong> aqui</div>
+    <div style="margin-top:4px;font-size:11px">ou clique para selecionar</div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" />
+  </div>
+
+  <div class="excel-status" id="excelStatus"></div>
+
+  <div class="excel-preview" id="excelPreview"></div>
+
+  <div style="display:flex;gap:6px;margin-bottom:10px;">
+    <button class="btn btn-primary" id="importBtn" style="flex:1" disabled>✅ Importar Mapeamentos</button>
+    <button class="btn btn-danger btn-sm" id="clearExcelBtn" title="Limpar importação">🗑️</button>
+  </div>
+
+  <div class="format-hint">
+    <strong>📋 Formato esperado do Excel:</strong>
+    Coluna A: <code>Palavra/Texto a buscar</code><br/>
+    Coluna B: <code>Mensagem a exibir</code><br/>
+    <span style="color:#888; font-size:10px; margin-top:4px; display:block;">A primeira linha pode ser cabeçalho (será ignorada automaticamente)</span>
+  </div>
+</div>
+
+<!-- ===== PANEL: CONFIG ===== -->
+<div class="panel" id="tab-settings">
+  <div class="section-title">Configurações de alerta</div>
+
+  <div class="setting-row">
+    <div>
+      <div class="setting-label">Posição do alerta</div>
+      <div class="setting-sub">Onde aparece o popup na tela</div>
+    </div>
+    <select id="positionSelect">
+      <option value="top-right">↗ Topo direita</option>
+      <option value="top-left">↖ Topo esquerda</option>
+      <option value="bottom-right">↘ Base direita</option>
+      <option value="bottom-left">↙ Base esquerda</option>
+      <option value="center">⊙ Centro</option>
+    </select>
+  </div>
+
+  <div class="setting-row">
+    <div>
+      <div class="setting-label">Duração do alerta (seg)</div>
+      <div class="setting-sub">0 = não fechar automaticamente</div>
+    </div>
+    <select id="durationSelect">
+      <option value="0">∞ Não fechar</option>
+      <option value="3">3s</option>
+      <option value="5" selected>5s</option>
+      <option value="8">8s</option>
+      <option value="15">15s</option>
+    </select>
+  </div>
+
+  <div class="setting-row" style="flex-direction:column; align-items:flex-start; gap:8px;">
+    <div>
+      <div class="setting-label">Cor de destaque</div>
+      <div class="setting-sub">Cor do highlight nas palavras encontradas</div>
+    </div>
+
+    <!-- RGB input row -->
+    <div class="color-builder" id="colorBuilder">
+      <div class="rgb-row">
+        <div class="rgb-field">
+          <label class="rgb-label">R</label>
+          <input type="number" id="rgbR" min="0" max="255" value="108" class="rgb-input" />
+        </div>
+        <div class="rgb-field">
+          <label class="rgb-label">G</label>
+          <input type="number" id="rgbG" min="0" max="255" value="99" class="rgb-input" />
+        </div>
+        <div class="rgb-field">
+          <label class="rgb-label">B</label>
+          <input type="number" id="rgbB" min="0" max="255" value="255" class="rgb-input" />
+        </div>
+        <div class="rgb-field">
+          <label class="rgb-label">Opac.</label>
+          <input type="number" id="rgbA" min="5" max="100" value="25" class="rgb-input" />
+        </div>
+        <div id="colorPreviewBox" class="color-preview-box" title="Pré-visualização"><div class="color-preview-checker"></div><div class="color-preview-fill" id="colorPreviewFill"></div></div>
+      </div>
+      <div class="color-hex-row">
+        <span class="rgb-label" style="color:#999">Hex:</span>
+        <span id="colorHexDisplay" style="font-size:11px;color:#9f97ff;font-family:monospace">#6c63ff</span>
+        <span style="font-size:10px;color:#888;margin-left:4px">com opacidade aplicada na página</span>
+      </div>
+    </div>
+
+    <!-- Rainbow mode toggle -->
+    <div class="rainbow-row">
+      <div class="rainbow-icon" id="rainbowIcon">🌈</div>
+      <div style="flex:1">
+        <div class="setting-label" style="font-size:12px">Modo Arco-íris</div>
+        <div class="setting-sub">Pisca em arco-íris real (hue-rotate contínuo)</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="rainbowMode" />
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="setting-row">
+    <div>
+      <div class="setting-label">Som de notificação</div>
+      <div class="setting-sub">Tocar som ao encontrar palavra</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="soundToggle" />
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="setting-row">
+    <div>
+      <div class="setting-label">Case sensitive</div>
+      <div class="setting-sub">Diferenciar maiúsculas/minúsculas</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="caseSensitive" />
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div style="margin-top:12px;">
+    <button class="btn btn-primary" id="saveSettings" style="width:100%">💾 Salvar Configurações</button>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">Word Alert v3.0 — <span>@Rafonts_</span></div>
+
+<script src="libs/xlsx.mini.min.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
